@@ -18,6 +18,7 @@ from typing import Iterator
 
 import chess
 import chess.pgn
+import pandas as pd
 
 
 class PGNError(RuntimeError):
@@ -143,6 +144,26 @@ def _clock_before(node: chess.pgn.ChildNode, base_seconds: int) -> float | None:
     if prev_own is None or not isinstance(prev_own, chess.pgn.ChildNode):
         return float(base_seconds)
     return prev_own.clock()
+
+
+def moves_table(moves: list[PlayerMove]) -> pd.DataFrame:
+    """Per-move metadata that every prediction file shares."""
+    return pd.DataFrame(
+        {
+            "game_id": [m.game.game_id for m in moves],
+            "end_time": [m.game.end_time for m in moves],
+            "time_class": [m.game.time_class for m in moves],
+            "base_seconds": [m.game.base_seconds for m in moves],
+            "player_elo": [m.game.player_elo for m in moves],
+            "opponent_elo": [m.game.opponent_elo for m in moves],
+            "ply": [m.ply for m in moves],
+            "move_number": [m.move_number for m in moves],
+            "clock_seconds": [m.clock_seconds for m in moves],
+            "material": [m.material for m in moves],
+            "fen": [m.fen for m in moves],
+            "played": [m.move_uci for m in moves],
+        }
+    )
 
 
 def summarize(pgn_path: Path, username: str) -> None:

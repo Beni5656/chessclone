@@ -13,3 +13,8 @@ models/
 .vscode/
 .idea/
 .DS_Store
+
+# Packaging
+*.egg-info/
+build/
+dist/

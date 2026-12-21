@@ -1,3 +1,12 @@
 chess>=1.11
 requests>=2.31
 tqdm>=4.66
+numpy>=2.0
+pandas>=2.2
+torch>=2.5
+# maia2's own dependencies (it pins exact old versions that don't build on newer Python;
+# install maia2 itself with:  pip install --no-deps maia2)
+einops>=0.8
+gdown>=5.2
+pyyaml>=6.0
+pyzstd>=0.16

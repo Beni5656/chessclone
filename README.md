@@ -15,8 +15,8 @@ better it predicts *that* player.
 | 1 | Download a player's games (Chess.com public API) | done |
 | 2 | Baseline: how well does generic Maia predict me? | done (51.7%) |
 | 3 | Prepare train/test data (split by time) | done |
-| 4 | Fine-tune (CPU locally, or Kaggle GPU) | in progress |
-| 5 | Evaluate personal vs. generic | todo |
+| 4 | Fine-tune (CPU locally, or Kaggle GPU) | done |
+| 5 | Evaluate personal vs. generic | done (53.9% vs 51.0%); learning curve todo |
 | 6 | Deploy as a Lichess bot | todo |
 
 ## Setup
@@ -98,4 +98,25 @@ python -m chessclone.evaluate --test data/splits/beni0995_test.csv \
     --generic rapid:400 --personal full=models/personal/beni0995_full.pt
 ```
 
-<!-- EVAL_RESULTS -->
+**Result on the 244 most recent (held-out) games, 7,526 moves:**
+
+| | generic Maia-2 | personal model |
+|---|---|---|
+| **all moves** | 51.0% | **53.9%** |
+| opening (moves 1-10) | 42.3% | **52.2%** |
+| middlegame | 54.0% | 54.0% |
+| endgame | 56.4% | 55.8% |
+| clock > 3 min | 47.0% | **54.1%** |
+| clock < 10 s | 50.6% | 51.2% |
+
+- The personal model predicts **+2.9 percentage points** more of my moves
+  (95% bootstrap CI over games: +2.2 to +3.7).
+- Almost all of the gain is in the **opening** (+9.9 points), where generic Maia-2 was
+  never trained. After move 10 the two models are tied (54.7% vs 55.0%): with ~1,200
+  training games, fine-tuning learned my repertoire but not (yet) my middlegame style.
+- Fine-tuning: 4 epochs on 1,219 games (best validation epoch), ~15 min/epoch on a laptop CPU.
+
+Full breakdown: [results/beni0995_test_eval.md](results/beni0995_test_eval.md).
+
+**Next:** learning curve (50 / 200 / 500 / 1000 training games), and experiments aimed at
+the middlegame (e.g. freezing early layers, more epochs at lower learning rate).

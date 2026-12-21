@@ -13,9 +13,9 @@ better it predicts *that* player.
 | Milestone | Description | Status |
 |---|---|---|
 | 1 | Download a player's games (Chess.com public API) | done |
-| 2 | Baseline: how well does generic Maia predict me? | todo |
-| 3 | Prepare train/test data (split by time) | todo |
-| 4 | Fine-tune on Kaggle GPU | todo |
+| 2 | Baseline: how well does generic Maia predict me? | done (51.7%) |
+| 3 | Prepare train/test data (split by time) | done |
+| 4 | Fine-tune (CPU locally, or Kaggle GPU) | in progress |
 | 5 | Evaluate personal vs. generic | todo |
 | 6 | Deploy as a Lichess bot | todo |
 
@@ -59,7 +59,8 @@ Notes:
 - Maia-2 was trained only on moves after move 10 (`first_n_moves: 10` in its config), so
   its opening predictions are weak: an obvious place for a personal model to win.
 
-<!-- BASELINE_RESULTS -->
+**Result: generic Maia-2 predicts my moves 51.7% of the time** (rapid model, Chess.com
+rating +400, all 45,652 moves). Full sweep: [results/beni0995_baseline.md](results/beni0995_baseline.md).
 
 ## Milestone 3 — train / validation / test split
 
@@ -81,7 +82,8 @@ everything older is **train**.
 
 ```bash
 python -m chessclone.finetune --train data/splits/beni0995_train.csv \
-    --val data/splits/beni0995_val.csv --out models/personal/beni0995.pt --elo-offset 0
+    --val data/splits/beni0995_val.csv --out models/personal/beni0995_full.pt \\
+    --model-type rapid --elo-offset 400
 ```
 
 Continues training the pretrained Maia-2 weights on my training moves (small learning
@@ -93,7 +95,7 @@ script on a free Kaggle GPU, which is faster for the learning-curve experiments.
 
 ```bash
 python -m chessclone.evaluate --test data/splits/beni0995_test.csv \
-    --generic blitz:0 --personal full=models/personal/beni0995.pt
+    --generic rapid:400 --personal full=models/personal/beni0995_full.pt
 ```
 
 <!-- EVAL_RESULTS -->

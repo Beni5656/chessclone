@@ -25,6 +25,8 @@ better it predicts *that* player.
 python -m venv .venv
 .venv/Scripts/activate      # Windows   (source .venv/bin/activate on macOS/Linux)
 pip install -r requirements.txt
+pip install --no-deps maia2   # its exact version pins don't build on Python 3.13+
+pip install -e .
 ```
 
 ## Milestone 1 — get the games
@@ -40,3 +42,58 @@ python -m chessclone.games data/beni0995.pgn beni0995  # loop over every move, p
 Current dataset (Dec 2026): **1,626 standard games, 45,652 of my moves**, 2022-09 to 2026-12
 (931 blitz, 434 rapid, 260 bullet, 1 classical). 130 variant games (bughouse, Chess960,
 King of the Hill, odds) are excluded and reported by the downloader.
+
+## Milestone 2 — baseline: generic Maia-2
+
+[Maia-2](https://github.com/CSSLab/maia2) takes a position plus the ratings of both players
+and outputs a probability for every legal move. **Move-match accuracy** = how often its
+single most likely move is the move I actually played.
+
+```bash
+python -m chessclone.baseline data/beni0995.pgn beni0995 --models blitz rapid --offsets 0 200 400
+```
+
+Notes:
+- Maia-2 expects *Lichess* ratings; Chess.com ratings are on a different scale, so the
+  script tries adding a fixed offset to both players' ratings.
+- Maia-2 was trained only on moves after move 10 (`first_n_moves: 10` in its config), so
+  its opening predictions are weak: an obvious place for a personal model to win.
+
+<!-- BASELINE_RESULTS -->
+
+## Milestone 3 — train / validation / test split
+
+```bash
+python -m chessclone.prepare data/beni0995.pgn beni0995   # -> data/splits/
+```
+
+Whole games are split by date: the newest 15% are the **test** set (only used for final
+results), the 10% before that are **validation** (used to pick the epoch and settings),
+everything older is **train**.
+
+| split | games | moves | dates | median rating |
+|---|---|---|---|---|
+| train | 1,219 | 33,248 | 2022-09-13 to 2026-09-20 | 1130 |
+| val | 163 | 4,878 | 2026-09-20 to 2026-10-16 | 1169 |
+| test | 244 | 7,526 | 2026-10-17 to 2026-12-20 | 1315 |
+
+## Milestone 4 — fine-tune
+
+```bash
+python -m chessclone.finetune --train data/splits/beni0995_train.csv \
+    --val data/splits/beni0995_val.csv --out models/personal/beni0995.pt --elo-offset 0
+```
+
+Continues training the pretrained Maia-2 weights on my training moves (small learning
+rate, early stopping on validation accuracy). Maia-2 is small enough (23M parameters) to
+fine-tune on a laptop CPU in about an hour; `notebooks/kaggle_finetune.ipynb` runs the same
+script on a free Kaggle GPU, which is faster for the learning-curve experiments.
+
+## Milestone 5 — evaluate
+
+```bash
+python -m chessclone.evaluate --test data/splits/beni0995_test.csv \
+    --generic blitz:0 --personal full=models/personal/beni0995.pt
+```
+
+<!-- EVAL_RESULTS -->

@@ -73,6 +73,16 @@ def load(model_type: str = "blitz", device: str = "cpu") -> torch.nn.Module:
     return m
 
 
+def load_personal(path: Path, device: str = "cpu") -> tuple[torch.nn.Module, dict]:
+    """Load a fine-tuned checkpoint written by chessclone.finetune.
+    Returns (network, checkpoint metadata without the weights)."""
+    ckpt = torch.load(path, map_location="cpu", weights_only=False)
+    net = load(ckpt["model_type"], device="cpu")
+    net.load_state_dict(ckpt.pop("model_state_dict"))
+    net.to(device).eval()
+    return net, ckpt
+
+
 @dataclass(frozen=True)
 class Prediction:
     top_move: str  # model's most likely move (real, un-mirrored UCI)

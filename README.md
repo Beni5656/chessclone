@@ -16,7 +16,7 @@ better it predicts *that* player.
 | 2 | Baseline: how well does generic Maia predict me? | done (51.7%) |
 | 3 | Prepare train/test data (split by time) | done |
 | 4 | Fine-tune (CPU locally, or Kaggle GPU) | done |
-| 5 | Evaluate personal vs. generic | done (53.9% vs 51.0%); learning curve todo |
+| 5 | Evaluate personal vs. generic | done (53.9% vs 51.0%) |
 | 6 | Deploy as a Lichess bot | todo |
 
 ## Setup
@@ -118,5 +118,23 @@ python -m chessclone.evaluate --test data/splits/beni0995_test.csv \
 
 Full breakdown: [results/beni0995_test_eval.md](results/beni0995_test_eval.md).
 
-**Next:** learning curve (50 / 200 / 500 / 1000 training games), and experiments aimed at
-the middlegame (e.g. freezing early layers, more epochs at lower learning rate).
+### How many games do you need?
+
+Fine-tuned on only my N most recent training games (`bash scripts/learning_curve.sh beni0995`),
+evaluated on the same 7,526 test moves:
+
+| training games | 0 (generic) | 50 | 200 | 500 | 1,000 | 1,219 (all) |
+|---|---|---|---|---|---|---|
+| all moves | 51.0% | 51.2% | **53.7%** | 53.1% | 53.7% | **53.9%** |
+| opening | 42.3% | 43.9% | 52.3% | 50.5% | 51.6% | 52.2% |
+| middlegame + endgame | 55.0% | 54.6% | 54.4% | 54.4% | 54.7% | 54.7% |
+
+- **~200 games captures almost the whole gain**; more data barely helps with this recipe.
+- The gain is the opening repertoire, which a few hundred games are enough to learn.
+- Caveat: the N-game subsets are the *most recent* N games, so smaller sets are also closer
+  in time to the test games, which may flatter them slightly.
+
+Full breakdown: [results/beni0995_learning_curve.md](results/beni0995_learning_curve.md).
+
+**Next:** experiments aimed at the middlegame (e.g. freezing early layers, lower learning
+rate for longer), then Milestone 6 (Lichess bot).

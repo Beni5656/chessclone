@@ -18,3 +18,7 @@ models/
 *.egg-info/
 build/
 dist/
+
+# JS test artifacts
+node_modules/
+tests/js/fixture.json

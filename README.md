@@ -17,6 +17,7 @@ better it predicts *that* player.
 | 3 | Prepare train/test data (split by time) | done |
 | 4 | Fine-tune (CPU locally, or Kaggle GPU) | done |
 | 5 | Evaluate personal vs. generic | done (53.9% vs 51.0%) |
+| Demo | Play the clone in the browser (`web/`) | built, runs locally |
 | 6 | Deploy as a Lichess bot | todo |
 
 ## Setup
@@ -138,3 +139,22 @@ Full breakdown: [results/beni0995_learning_curve.md](results/beni0995_learning_c
 
 **Next:** experiments aimed at the middlegame (e.g. freezing early layers, lower learning
 rate for longer), then Milestone 6 (Lichess bot).
+
+## Web demo: play the clone in your browser
+
+`web/` is a static site: the personal model runs client-side with
+[ONNX Runtime Web](https://onnxruntime.ai), so it needs no server.
+
+```bash
+python -m chessclone.export_onnx models/personal/beni0995_full.pt --out web/model \
+    --val data/splits/beni0995_val.csv      # -> web/model/model.onnx (21 MB) + meta.json
+cd web && python -m http.server 8765       # open http://127.0.0.1:8765
+```
+
+- The export stores weights as 8-bit integers (84 MB -> 21 MB). On 2,000 validation
+  positions the int8 model's accuracy equals the PyTorch model's (52.5%).
+- `web/js/encode.js` reproduces Maia-2's input encoding in JavaScript;
+  `tests/js/encode.test.mjs` checks it against Python on 8,717 positions (0 mismatches).
+- `tests/js/e2e.test.mjs` plays moves in headless Chrome and checks the clone replies.
+- "Like a human" mode samples from the moves covering the top 90% of probability, so games
+  vary without moves the clone would almost never play.

@@ -1,0 +1,6 @@
+{
+  "name": "chessclone-web-tests",
+  "private": true,
+  "type": "module",
+  "devDependencies": { "chess.js": "^1.4.0" }
+}

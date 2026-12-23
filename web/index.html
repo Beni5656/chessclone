@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChessClone: play against my chess clone</title>
+  <meta name="description" content="A chess AI fine-tuned on one player's own games so it plays like them. Play it in your browser.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#9822;</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="wrap">
+    <p class="eyebrow">ChessClone</p>
+    <h1>Play against my chess clone</h1>
+    <p class="lede">A neural network fine-tuned on 1,219 of my own Chess.com games, so it plays like me: my openings, my habits, my mistakes. It runs entirely in your browser.</p>
+    <nav><a href="#play">Play</a><a href="#results">Results</a><a href="#how">How it works</a><a href="https://github.com/Beni5656/chessclone">GitHub</a></nav>
+  </header>
+
+  <main>
+    <section id="play" class="wrap play">
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="Chessboard"></div>
+        <div id="loading" class="loading">
+          <p id="load-text">Loading the clone…</p>
+          <div class="progress"><div id="load-bar"></div></div>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <p id="status" class="status">Loading…</p>
+        <p id="verdict" class="verdict" aria-live="polite"></p>
+
+        <div class="thoughts">
+          <p id="thoughts-title" class="label">The clone's predictions appear here.</p>
+          <ol id="thoughts"></ol>
+        </div>
+
+        <div class="controls">
+          <label>Play as
+            <select id="side"><option value="w">White</option><option value="b">Black</option><option value="random">Random</option></select>
+          </label>
+          <label>Clone plays
+            <select id="mode"><option value="sample">Like a human (sampled)</option><option value="top">Its top choice only</option></select>
+          </label>
+          <label>Clone rating
+            <input id="clone-rating" type="number" value="1300" min="100" max="3000" step="50">
+          </label>
+          <label>Your rating
+            <input id="your-rating" type="number" value="1300" min="100" max="3000" step="50">
+          </label>
+          <div class="buttons">
+            <button id="new-game" class="primary">New game</button>
+            <button id="undo">Take back</button>
+            <button id="flip">Flip board</button>
+          </div>
+          <p class="hint">Ratings are Chess.com ratings. "Like a human" picks among my most likely moves, weighted by how often I'd play each, so games vary.</p>
+        </div>
+
+        <div class="movelist">
+          <p class="label">Moves</p>
+          <ol id="moves"></ol>
+        </div>
+      </aside>
+    </section>
+
+    <section id="results" class="wrap">
+      <h2>Does it actually play like me?</h2>
+      <p>On my 244 most recent games, which the model never saw in training, the clone predicts my exact move <strong>53.9%</strong> of the time. The generic model it started from manages 51.0%.</p>
+
+      <div class="stats">
+        <div><span class="big">+2.9</span><span>points of move-match accuracy over generic Maia-2 (95% interval +2.2 to +3.7)</span></div>
+        <div><span class="big">+9.9</span><span>points in the opening (moves 1-10), where generic Maia-2 was never trained</span></div>
+        <div><span class="big">~200</span><span>games of training data capture almost the whole gain</span></div>
+      </div>
+
+      <table>
+        <caption>Move-match accuracy on 7,526 held-out moves</caption>
+        <thead><tr><th scope="col">Game phase</th><th scope="col">Moves</th><th scope="col">Generic Maia-2</th><th scope="col">My clone</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">All moves</th><td>7,526</td><td>51.0%</td><td><strong>53.9%</strong></td></tr>
+          <tr><th scope="row">Opening (moves 1-10)</th><td>2,382</td><td>42.3%</td><td><strong>52.2%</strong></td></tr>
+          <tr><th scope="row">Middlegame</th><td>3,105</td><td>54.0%</td><td>54.0%</td></tr>
+          <tr><th scope="row">Endgame</th><td>2,039</td><td>56.4%</td><td>55.8%</td></tr>
+        </tbody>
+      </table>
+      <p class="note">So far the clone has learned my opening repertoire, not my middlegame style: after move 10 it is level with the generic model.</p>
+
+      <figure>
+        <div id="curve" class="curve"></div>
+        <figcaption>How much data do you need? Test accuracy of clones trained on my N most recent games.</figcaption>
+      </figure>
+    </section>
+
+    <section id="how" class="wrap">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><strong>Download games.</strong> 1,626 of my games from Chess.com's official public API: 45,652 of my moves.</li>
+        <li><strong>Measure a baseline.</strong> <a href="https://github.com/CSSLab/maia2">Maia-2</a> is an open-source network that predicts what a human at a given rating would play. Out of the box it predicts 51.7% of my moves.</li>
+        <li><strong>Split by date.</strong> Oldest games for training, newer ones for validation, the newest 244 kept aside for the final test.</li>
+        <li><strong>Fine-tune.</strong> Continue training Maia-2 on only my moves, stopping when validation accuracy peaks (4 passes, about an hour on a laptop CPU).</li>
+        <li><strong>Evaluate and ship.</strong> Score both models on the untouched test games, then export the clone to ONNX with 8-bit weights (21 MB) so it runs in your browser.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>Built on <a href="https://github.com/CSSLab/maia2">Maia-2</a> (MIT), <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2) and <a href="https://onnxruntime.ai">ONNX Runtime Web</a> (MIT). Code: <a href="https://github.com/Beni5656/chessclone">github.com/Beni5656/chessclone</a>.</p>
+  </footer>
+</body>
+</html>
